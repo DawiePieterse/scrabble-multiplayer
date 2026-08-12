@@ -518,6 +518,17 @@ function testSound(){
 /* =========================================================================
    NETWORKING (PeerJS) — WebRTC data channels, no server
    ========================================================================= */
+// STUN alone fails on networks with symmetric NAT or client isolation (some
+// guest wifi, some mesh routers); this TURN relay is the fallback so peers can
+// still connect when a direct path isn't possible.
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+  ]
+};
 let peer = null;
 let isHost = false;
 let hostConn = null;          // client -> connection to host
@@ -546,7 +557,7 @@ function startHostFlow(){
   isHost = true;
   myName = name;
   setHomeStatus('Starting host...');
-  peer = new Peer('scrabblelan-' + roomCode, { debug: 1 });
+  peer = new Peer('scrabblelan-' + roomCode, { debug: 1, config: ICE_CONFIG });
   const timeout = setTimeout(() => {
     if (!peer.open) failToConnect('host');
   }, 9000);
@@ -582,7 +593,7 @@ function startJoinFlow(){
 
 function connectToHost(code, name, onError, onTimeout){
   try { if (peer) peer.destroy(); } catch(e){}
-  peer = new Peer({ debug: 1 });
+  peer = new Peer({ debug: 1, config: ICE_CONFIG });
   const timeout = setTimeout(() => {
     if (!hostConn || !hostConn.open) onTimeout();
   }, 9000);
